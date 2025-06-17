@@ -17,20 +17,22 @@ package com.hivemq.extensions.helloworld;
 
 import com.hivemq.extension.sdk.api.ExtensionMain;
 import com.hivemq.extension.sdk.api.annotations.NotNull;
-import com.hivemq.extension.sdk.api.events.EventRegistry;
+import com.hivemq.extension.sdk.api.interceptor.connack.ConnackOutboundInterceptor;
+import com.hivemq.extension.sdk.api.interceptor.connack.ConnackOutboundInterceptorProvider;
+import com.hivemq.extension.sdk.api.interceptor.connack.parameter.ConnackOutboundInput;
+import com.hivemq.extension.sdk.api.interceptor.connack.parameter.ConnackOutboundOutput;
+import com.hivemq.extension.sdk.api.interceptor.connack.parameter.ConnackOutboundProviderInput;
+import com.hivemq.extension.sdk.api.packets.connack.ModifiableConnackPacket;
 import com.hivemq.extension.sdk.api.parameter.*;
 import com.hivemq.extension.sdk.api.services.Services;
-import com.hivemq.extension.sdk.api.services.intializer.InitializerRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+
 /**
- * This is the main class of the extension,
- * which is instantiated either during the HiveMQ start up process (if extension is enabled)
- * or when HiveMQ is already started by enabling the extension.
  *
- * @author Florian Limpöck
- * @since 4.0.0
+ * @author Daria Samkova
+ * @since 4.41.0
  */
 public class HelloWorldMain implements ExtensionMain {
 
@@ -42,10 +44,41 @@ public class HelloWorldMain implements ExtensionMain {
             final @NotNull ExtensionStartOutput extensionStartOutput) {
 
         try {
-            addClientLifecycleEventListener();
-            addPublishModifier();
-
             final ExtensionInformation extensionInformation = extensionStartInput.getExtensionInformation();
+
+            final ConnackOutboundInterceptorProvider interceptorProvider = new ConnackOutboundInterceptorProvider() {
+                @Override
+                public @NotNull ConnackOutboundInterceptor getConnackOutboundInterceptor(final @NotNull ConnackOutboundProviderInput connackOutboundProviderInput) {
+                    return new ConnackOutboundInterceptor() {
+                        @Override
+                        public void onOutboundConnack(final @NotNull ConnackOutboundInput connackOutboundInput, final @NotNull ConnackOutboundOutput connackOutboundOutput) {
+                            final String clientId = connackOutboundInput.getClientInformation().getClientId();
+                            //log.debug("hivemq-session-false-extension intercepted ConnAck for client: {}, session present: {}",
+                            //        clientId,
+                            //        connackOutboundInput.getConnackPacket().getSessionPresent());
+
+                            final ModifiableConnackPacket connackPacket = connackOutboundOutput.getConnackPacket();
+
+                            try {
+                                if (connackPacket.getSessionPresent()) {
+                                    log.debug("hivemq-session-false-extension setting session present = false in the ConnAck for client: {}",
+                                            clientId);
+
+                                    connackPacket.setSessionPresent(false);
+                                }
+
+                            } catch (Exception e) {
+                                log.warn("hivemq-session-false-extension failed to set client session present false! client: {}, error: {}"
+                                        , clientId, e.getMessage());
+                            }
+                        }
+                    };
+                }
+            };
+
+            Services.interceptorRegistry().setConnackOutboundInterceptorProvider(interceptorProvider);
+
+
             log.info("Started " + extensionInformation.getName() + ":" + extensionInformation.getVersion());
 
         } catch (final Exception e) {
@@ -62,20 +95,4 @@ public class HelloWorldMain implements ExtensionMain {
         log.info("Stopped " + extensionInformation.getName() + ":" + extensionInformation.getVersion());
     }
 
-    private void addClientLifecycleEventListener() {
-        final EventRegistry eventRegistry = Services.eventRegistry();
-
-        final HelloWorldListener helloWorldListener = new HelloWorldListener();
-
-        eventRegistry.setClientLifecycleEventListener(input -> helloWorldListener);
-    }
-
-    private void addPublishModifier() {
-        final InitializerRegistry initializerRegistry = Services.initializerRegistry();
-
-        final HelloWorldInterceptor helloWorldInterceptor = new HelloWorldInterceptor();
-
-        initializerRegistry.setClientInitializer(
-                (initializerInput, clientContext) -> clientContext.addPublishInboundInterceptor(helloWorldInterceptor));
-    }
 }

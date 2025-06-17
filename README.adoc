@@ -5,7 +5,7 @@
 :hivemq-testcontainer: https://github.com/hivemq/hivemq-testcontainer
 :hivemq-mqtt-client: https://github.com/hivemq/hivemq-mqtt-client
 
-= HiveMQ 4 Hello World Extension
+= HiveMQ 4 Session False Extension
 
 image:https://img.shields.io/badge/Extension_Type-Demonstration-orange?style=for-the-badge[Extension Type]
 image:https://img.shields.io/github/v/release/hivemq/hivemq-hello-world-extension?style=for-the-badge[GitHub release (latest by date),link=https://github.com/hivemq/hivemq-hello-world-extension/releases/latest]
@@ -14,15 +14,16 @@ image:https://img.shields.io/github/actions/workflow/status/hivemq/hivemq-hello-
 
 == Purpose
 
-This Hello World extension sets a ClientLifecycleEventListener which logs the MQTT Version and identifier of every connecting and disconnecting client and registers a PublishInboundInterceptor to modify the payload of every Publish with the topic 'hello/world' to 'Hello World!'.
+This extension will:
 
-We strongly recommend to read the {hivemq-extension-docs}[HiveMQ Extension Documentation] to grasp the core concepts of HiveMQ extension development.
+1. Intercept all outgoing CONNACK packets
+1. Set `sessionPresent` to `false`
 
 == Installation
 
-. Clone this repository into a Java 11 Gradle project.
-. Execute the Gradle task `hivemqExtensionZip` to build the extension.
-. Move the file: `build/hivemq-extension/hivemq-hello-world-extension-4.40.1.zip` to the directory: `HIVEMQ_HOME/extensions`
+. Clone this repository, set Java 11 for the Gradle, set Java 21 for the Java project.
+. Execute the Gradle task `hivemqExtensionZip` to build the extension: `./gradlew clean hivemqExtensionZIP`
+. Move the file: `build/hivemq-extension/hivemq-session-false-extension-4.40.1.zip` to the directory: `HIVEMQ_HOME/extensions`
 . Unzip the file.
 . Start HiveMQ.
 
@@ -31,20 +32,11 @@ We strongly recommend to read the {hivemq-extension-docs}[HiveMQ Extension Docum
 === Manual Testing
 
 Connect with an {hivemq-mqtt-toolbox}[MQTT client] of your choice.
-You should see a log message with its identifier and MQTT version.
+You should see a log message with its identifier and `sessionPresent` value.
 
 === Automatic Testing
 
-Execute the `HelloWorldInterceptorIT` for automatic testing of the extension.
-It uses the {hivemq-testcontainer}[HiveMQ Testcontainer] to automatically package, deploy and run the extension inside a HiveMQ docker container.
-The test creates a {hivemq-mqtt-client}[HiveMQ MQTT Client] to publish and receive a message with the topic 'hello/world'.
-It checks whether the payload has been changed correctly to 'Hello World!'.
-
-== Next Steps
-
-Awesome, you got your first HiveMQ 4 extension working.
-
-Now read the {hivemq-extension-docs}[HiveMQ Extension Documentation] to see what extensions can do.
+Not implemeted.
 
 == Need Help?
 
